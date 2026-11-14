@@ -131,7 +131,7 @@ fun SeekerFeedContent(userName: String = "", onNavigate: (Int) -> Unit = {}) {
 
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(Spacing.lg),
+                contentPadding = PaddingValues(start = Spacing.lg, top = Spacing.lg, end = Spacing.lg, bottom = 88.dp),
                 verticalArrangement = Arrangement.spacedBy(Spacing.md)
             ) {
 

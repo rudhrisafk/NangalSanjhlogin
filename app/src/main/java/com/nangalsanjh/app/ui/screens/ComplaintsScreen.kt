@@ -1,4 +1,4 @@
-// ComplaintsScreen.kt — FULL FILE (adds 24hr cooldown per user)
+// ComplaintsScreen.kt — FULL FILE (24hr cooldown per user + fixed empty-state Report Issue button)
 
 package com.nangalsanjh.app.ui.screens
 
@@ -77,14 +77,30 @@ fun ComplaintsScreen(userRole: String, userName: String = "") {
         if (isLoading && complaints.isEmpty()) {
             SkeletonList()
         } else if (complaints.isEmpty()) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(Spacing.lg),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
                 NSEmptyState(
                     icon = Icons.Default.Assignment,
                     title = tr("No complaints yet"),
                     subtitle = tr("Be the first to report a civic issue"),
-                    actionText = if (userRole == "seeker") "Report Issue" else "",
-                    onAction = if (userRole == "seeker") ({ handleReportClick() }) else null
+                    actionText = "",
+                    onAction = null
                 )
+                if (userRole == "seeker") {
+                    Spacer(Modifier.height(Spacing.lg))
+                    NSButton(
+                        text = tr("Report Issue"),
+                        onClick = { handleReportClick() },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                    )
+                }
             }
         } else {
             Column(modifier = Modifier.fillMaxSize()) {
