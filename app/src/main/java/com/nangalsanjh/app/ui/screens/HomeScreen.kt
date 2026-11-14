@@ -1,14 +1,18 @@
 package com.nangalsanjh.app.ui.screens
 
 import com.nangalsanjh.app.ui.bouncy.OutlinedButton
+import com.nangalsanjh.app.ui.bouncy.Button
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -35,13 +39,21 @@ fun HomeScreen(
     onRoleSwitch: ((String) -> Unit)? = null,
     isProfileSetup: Boolean = true,
 ) {
-    var activeRole by remember { mutableStateOf(userRole) }
-    var selectedTab by remember { mutableStateOf(0) }
-    var showAIAssistant by remember { mutableStateOf(false) }
-    var showEmergency by remember { mutableStateOf(false) }
-    var showBloodDonors by remember { mutableStateOf(false) }
-    var showSettings by remember { mutableStateOf(false) }
-    var showProfile by remember { mutableStateOf(false) }
+    var activeRole by rememberSaveable { mutableStateOf(userRole) }
+    val appContext = androidx.compose.ui.platform.LocalContext.current
+    val prefs = remember { appContext.getSharedPreferences("nangal_prefs", android.content.Context.MODE_PRIVATE) }
+    var selectedTab by rememberSaveable {
+        mutableStateOf(
+            prefs.getInt("last_tab_$userRole", 0)
+                .takeIf { it in 0 until getNavItems(userRole).size && !getNavItems(userRole)[it].isSOS } ?: 0
+        )
+    }
+    var lastRole by rememberSaveable { mutableStateOf(userRole) }
+    var showAIAssistant by rememberSaveable { mutableStateOf(false) }
+    var showEmergency by rememberSaveable { mutableStateOf(false) }
+    var showBloodDonors by rememberSaveable { mutableStateOf(false) }
+    var showSettings by rememberSaveable { mutableStateOf(false) }
+    var showProfile by rememberSaveable { mutableStateOf(false) }
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
 
     var showProfileSetupPopup by remember(isProfileSetup) { mutableStateOf(!isProfileSetup) }
@@ -49,9 +61,15 @@ fun HomeScreen(
     val theme by themeViewModel.theme.collectAsState()
     val language by themeViewModel.language.collectAsState()
 
+    // Reset tab only when the role actually changes (not on restore)
     LaunchedEffect(activeRole) {
-        selectedTab = 0
+        if (activeRole != lastRole) { selectedTab = 0; lastRole = activeRole }
     }
+    // Remember last tab per role, even after the app is closed
+    LaunchedEffect(selectedTab, activeRole) {
+        prefs.edit().putInt("last_tab_$activeRole", selectedTab).apply()
+    }
+    val textScale by themeViewModel.textScale.collectAsState()
 
     if (showAIAssistant) {
         AIAssistantDialog { showAIAssistant = false }
@@ -198,13 +216,26 @@ fun HomeScreen(
                                         )
                                     },
                                     label = {
-                                        Text(
-                                            item.label,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            maxLines = 1,
-                                            softWrap = false,
-                                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                                        )
+                                        // Footer: English always; Hindi/Punjabi shown as a small second line
+                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                            Text(
+                                                item.label,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                            )
+                                            navSecondary(item.label)?.let { second ->
+                                                Text(
+                                                    second,
+                                                    fontSize = 9.sp,
+                                                    maxLines = 1,
+                                                    softWrap = false,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        }
                                     },
                                     selected = selectedTab == index,
                                     onClick = {
@@ -357,7 +388,7 @@ fun HomeScreen(
                 }
             },
             text = {
-                Column {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                     Text(
                         tr("Theme"),
                         fontSize = 12.sp,
@@ -412,6 +443,42 @@ fun HomeScreen(
                     Spacer(modifier = Modifier.height(16.dp))
 
                     Text(
+                        tr("Text size"),
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                        fontWeight = FontWeight.Medium
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf(1.0f to "Normal", 1.15f to "Large", 1.3f to "Extra large").forEach { (scale, label) ->
+                            val on = kotlin.math.abs(textScale - scale) < 0.01f
+                            OutlinedButton(
+                                onClick = { themeViewModel.setTextScale(scale) },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(10.dp),
+                                contentPadding = PaddingValues(horizontal = 4.dp),
+                                colors = if (on) ButtonDefaults.outlinedButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.secondaryContainer
+                                ) else ButtonDefaults.outlinedButtonColors()
+                            ) {
+                                Text(
+                                    tr(label),
+                                    fontSize = 12.sp,
+                                    maxLines = 1,
+                                    color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Text(
                         "Language / ਭਾਸ਼ਾ / भाषा",
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
@@ -447,7 +514,11 @@ fun HomeScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showSettings = false }) { Text(tr("Done")) }
+                Button(
+                    onClick = { showSettings = false },
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                ) { Text(tr("Done"), fontWeight = FontWeight.Bold) }
             }
         )
     }
@@ -538,20 +609,20 @@ fun getNavItems(role: String): List<NavItem> = when (role) {
 @Composable
 fun SeekerContent(tab: Int, userName: String, onLogout: () -> Unit, onNavigate: (Int) -> Unit = {}) {
     when (tab) {
-        0 -> CommunityFeedScreen(userName = userName, userRole = "seeker", onNavigate = onNavigate)
-        1 -> ServicesScreen()
-        3 -> ComplaintsScreen(userRole = "seeker", userName = userName)
+        0 -> RefreshBox { CommunityFeedScreen(userName = userName, userRole = "seeker", onNavigate = onNavigate) }
+        1 -> RefreshBox { ServicesScreen() }
+        3 -> RefreshBox { ComplaintsScreen(userRole = "seeker", userName = userName) }
         4 -> MapScreen(userRole = "seeker")
-        else -> CommunityFeedScreen(userName = userName, userRole = "seeker", onNavigate = onNavigate)
+        else -> RefreshBox { CommunityFeedScreen(userName = userName, userRole = "seeker", onNavigate = onNavigate) }
     }
 }
 
 @Composable
 fun WorkerContent(tab: Int, userName: String, onLogout: () -> Unit) {
     when (tab) {
-        0 -> CommunityFeedScreen(userName = userName, userRole = "worker")
+        0 -> RefreshBox { CommunityFeedScreen(userName = userName, userRole = "worker") }
         1 -> MapScreen(userRole = "worker")
-        else -> CommunityFeedScreen(userName = userName, userRole = "worker")
+        else -> RefreshBox { CommunityFeedScreen(userName = userName, userRole = "worker") }
     }
 }
 
