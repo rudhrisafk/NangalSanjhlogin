@@ -473,7 +473,8 @@ fun HeadlineTicker(newsItems: List<Announcement>) {
     val startX = containerWidth
     val x = startX - progress.value * (containerWidth + textWidth)
 
-    Column {
+    // heightIn(max) is a hard safety cap: the ticker can never grow to cover the screen
+    Column(modifier = Modifier.heightIn(max = 72.dp)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()

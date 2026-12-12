@@ -54,32 +54,43 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val themeViewModel: ThemeViewModel = viewModel()
+
+            // Load saved theme, language and text size BEFORE the first frame is drawn,
+            // so the app opens exactly as it was left (no light flash, no fade).
+            remember {
+                val prefs = getSharedPreferences("nangal_prefs", MODE_PRIVATE)
+                runCatching { AppTheme.valueOf(prefs.getString("app_theme", "") ?: "") }
+                    .getOrNull()?.let { themeViewModel.setTheme(it) }
+                runCatching { AppLanguage.valueOf(prefs.getString("app_language", "") ?: "") }
+                    .getOrNull()?.let { themeViewModel.setLanguage(it) }
+                themeViewModel.setTextScale(prefs.getFloat("text_scale", 1.0f))
+                true
+            }
+
             val theme by themeViewModel.theme.collectAsState()
             val language by themeViewModel.language.collectAsState()
             val textScale by themeViewModel.textScale.collectAsState()
-            remember {
-                themeViewModel.setTextScale(
-                    getSharedPreferences("nangal_prefs", MODE_PRIVATE).getFloat("text_scale", 1.0f)
-                )
-                true
+
+            // Save whenever they change
+            LaunchedEffect(theme) {
+                getSharedPreferences("nangal_prefs", MODE_PRIVATE)
+                    .edit().putString("app_theme", theme.name).apply()
+            }
+            LaunchedEffect(language) {
+                getSharedPreferences("nangal_prefs", MODE_PRIVATE)
+                    .edit().putString("app_language", language.name).apply()
             }
             LaunchedEffect(textScale) {
                 getSharedPreferences("nangal_prefs", MODE_PRIVATE)
                     .edit().putFloat("text_scale", textScale).apply()
             }
 
-            // Load saved language once, before first frame
-            remember {
-                val saved = getSharedPreferences("nangal_prefs", MODE_PRIVATE)
-                    .getString("app_language", AppLanguage.ENGLISH.name)
-                runCatching { AppLanguage.valueOf(saved ?: "") }
-                    .getOrNull()?.let { themeViewModel.setLanguage(it) }
-                true
-            }
-            // Save whenever it changes
-            LaunchedEffect(language) {
-                getSharedPreferences("nangal_prefs", MODE_PRIVATE)
-                    .edit().putString("app_language", language.name).apply()
+            // Status/navigation bar icons follow the APP theme (not only the phone's)
+            val rootView = androidx.compose.ui.platform.LocalView.current
+            androidx.compose.runtime.SideEffect {
+                val c = androidx.core.view.WindowCompat.getInsetsController(window, rootView)
+                c.isAppearanceLightStatusBars = theme != AppTheme.DARK
+                c.isAppearanceLightNavigationBars = theme != AppTheme.DARK
             }
 
             NangalSevaTheme(isDark = theme == AppTheme.DARK) {
