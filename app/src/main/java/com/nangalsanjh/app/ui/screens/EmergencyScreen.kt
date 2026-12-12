@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -215,14 +216,14 @@ fun EmergencyScreen(onBloodDonors: () -> Unit = {}, onClose: () -> Unit = {}) {
             )
         }
 
-        itemsIndexed(others) { i, contact ->
-            RevealOnLoad(minOf(i, 6)) {
-                EmergencyContactCard(
-                    contact = contact,
-                    onCallClick = { dial(context, contact.number) },
-                    modifier = Modifier.padding(horizontal = 16.dp)
-                )
-            }
+        // No per-item entrance animation here: it re-ran every time a row scrolled into view
+        // and made the list feel like it was loading one by one.
+        items(others, key = { it.number + it.name }, contentType = { "contact" }) { contact ->
+            EmergencyContactCard(
+                contact = contact,
+                onCallClick = { dial(context, contact.number) },
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
         }
     }
 }
