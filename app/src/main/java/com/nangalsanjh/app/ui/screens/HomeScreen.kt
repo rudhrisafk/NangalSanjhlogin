@@ -285,11 +285,17 @@ fun HomeScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            when (activeRole) {
-                "seeker" -> SeekerContent(selectedTab, userName, onLogout, onNavigate = { if (it == 2) showEmergency = true else selectedTab = it })
-                "worker" -> WorkerContent(selectedTab, userName, onLogout)
-                "admin" -> AdminContent(selectedTab, userName, onLogout)
-                else -> SeekerContent(selectedTab, userName, onLogout, onNavigate = { if (it == 2) showEmergency = true else selectedTab = it })
+            androidx.compose.animation.Crossfade(
+                targetState = selectedTab,
+                animationSpec = androidx.compose.animation.core.tween(180),
+                label = "tabFade"
+            ) { tabNow ->
+                when (activeRole) {
+                    "seeker" -> SeekerContent(tabNow, userName, onLogout, onNavigate = { if (it == 2) showEmergency = true else selectedTab = it })
+                    "worker" -> WorkerContent(tabNow, userName, onLogout)
+                    "admin" -> AdminContent(tabNow, userName, onLogout)
+                    else -> SeekerContent(tabNow, userName, onLogout, onNavigate = { if (it == 2) showEmergency = true else selectedTab = it })
+                }
             }
         }
     }
