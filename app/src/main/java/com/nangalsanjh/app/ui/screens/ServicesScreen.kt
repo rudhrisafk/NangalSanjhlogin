@@ -18,6 +18,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.google.firebase.auth.FirebaseAuth
 import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -81,6 +84,7 @@ fun JobPostsTab() {
     var searchQuery by remember { mutableStateOf("") }
     var sortBy by remember { mutableStateOf(JobSort.DEFAULT) }
     var detailPost by remember { mutableStateOf<Post?>(null) }
+    var chatTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
     var showJobRequestDialog by remember { mutableStateOf(false) }
 
     val filters = listOf(
@@ -241,8 +245,15 @@ fun JobPostsTab() {
                 val intent = Intent(Intent.ACTION_DIAL).apply { data = Uri.parse("tel:${post.userPhone}") }
                 context.startActivity(intent)
                 detailPost = null
-            }
+            },
+            onChat = if (post.uid.isNotEmpty() && post.uid != FirebaseAuth.getInstance().currentUser?.uid) {
+                { chatTarget = post.uid to post.userName; detailPost = null }
+            } else null
         )
+    }
+
+    chatTarget?.let { (uid, name) ->
+        ChatDialog(otherUid = uid, otherName = name, onDismiss = { chatTarget = null })
     }
 }
 
@@ -360,10 +371,9 @@ fun JobPostCard(post: Post, worker: WorkerModel?, onCall: () -> Unit, onMoreClic
         }
 
         Spacer(modifier = Modifier.height(10.dp))
-        Text(
+        TranslatableText(
             post.description,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
+            fontSize = 14.sp,
             maxLines = 2
         )
 
@@ -549,6 +559,7 @@ fun SeekerJobRequestDialog(
                             else "Describe the problem"
                         )
                     },
+                    trailingIcon = { VoiceMicButton(onText = { description = (description + " " + it).trim() }) },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
                     minLines = 2
@@ -598,7 +609,8 @@ fun PostDetailDialog(
     post: Post,
     worker: WorkerModel?,
     onDismiss: () -> Unit,
-    onCall: () -> Unit
+    onCall: () -> Unit,
+    onChat: (() -> Unit)? = null
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -606,7 +618,7 @@ fun PostDetailDialog(
         containerColor = MaterialTheme.colorScheme.surface,
         title = null,
         text = {
-            Column {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Surface(
                         shape = RoundedCornerShape(50.dp),
@@ -677,12 +689,7 @@ fun PostDetailDialog(
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    post.description,
-                    fontSize = 13.sp,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    lineHeight = 19.sp
-                )
+                TranslatableText(post.description, fontSize = 13.sp)
 
                 if (worker?.experience?.isNotEmpty() == true) {
                     Spacer(modifier = Modifier.height(10.dp))
@@ -735,17 +742,35 @@ fun PostDetailDialog(
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                     )
                 }
+
+                if (worker != null && worker.reviewCount > 0) {
+                    Spacer(modifier = Modifier.height(14.dp))
+                    WorkerReviewsSection(worker.uid)
+                }
             }
         },
         confirmButton = {
-            Button(
-                onClick = onCall,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(10.dp)
-            ) {
-                Icon(Icons.Default.Call, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(tr("Call Now"))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = onCall,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Icon(Icons.Default.Call, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(tr("Call Now"))
+                }
+                if (onChat != null) {
+                    OutlinedButton(
+                        onClick = onChat,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Icon(Icons.Default.Chat, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(tr("Chat"))
+                    }
+                }
             }
         },
         dismissButton = {

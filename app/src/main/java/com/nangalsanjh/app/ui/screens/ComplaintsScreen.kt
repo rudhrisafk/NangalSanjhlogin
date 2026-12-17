@@ -522,7 +522,7 @@ fun NewComplaintDialog(
                     NSTextField(value = customCategory, onValueChange = { customCategory = it }, label = tr("Specify Issue"), modifier = Modifier.fillMaxWidth())
                 }
 
-                NSTextField(value = description, onValueChange = { description = it }, label = tr("Describe the Issue"), singleLine = false, minLines = 3, modifier = Modifier.fillMaxWidth())
+                NSTextField(value = description, onValueChange = { description = it }, label = tr("Describe the Issue"), trailingContent = { VoiceMicButton(onText = { description = (description + " " + it).trim() }) }, singleLine = false, minLines = 3, modifier = Modifier.fillMaxWidth())
                 NSTextField(value = location, onValueChange = { location = it }, label = tr("Location / Area"), leadingIcon = Icons.Default.LocationOn, modifier = Modifier.fillMaxWidth())
 
                 Surface(

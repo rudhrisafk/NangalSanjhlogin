@@ -27,6 +27,7 @@ import com.nangalsanjh.app.viewmodel.PostViewModel
 
 @Composable
 fun WorkerJobsScreen() {
+    var chatTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
     val postViewModel: PostViewModel = viewModel()
     val posts by postViewModel.posts.collectAsState()
     val db = FirebaseFirestore.getInstance()
@@ -193,6 +194,7 @@ fun WorkerJobsScreen() {
                 items(relevantPosts) { post ->
                     JobRequestCard(
                         post = post,
+                        onChat = { chatTarget = post.uid to post.userName },
                         onAccept = {
                             // Call the seeker
                             val intent = Intent(Intent.ACTION_DIAL).apply {
@@ -210,12 +212,17 @@ fun WorkerJobsScreen() {
             }
         }
     }
+
+    chatTarget?.let { (uid, name) ->
+        ChatDialog(otherUid = uid, otherName = name, onDismiss = { chatTarget = null })
+    }
 }
 
 @Composable
 fun JobRequestCard(
     post: Post,
     onAccept: () -> Unit,
+    onChat: () -> Unit = {},
     onDecline: () -> Unit
 ) {
     Card(
@@ -244,7 +251,7 @@ fun JobRequestCard(
                 )
             }
             Spacer(modifier = Modifier.height(6.dp))
-            Text(
+            TranslatableText(
                 post.description,
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
@@ -282,6 +289,13 @@ fun JobRequestCard(
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(tr("Call Seeker"), fontSize = 12.sp)
+                }
+                OutlinedButton(
+                    onClick = onChat,
+                    shape = RoundedCornerShape(14.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp)
+                ) {
+                    Icon(Icons.Default.Chat, contentDescription = "Chat", modifier = Modifier.size(18.dp))
                 }
             }
         }

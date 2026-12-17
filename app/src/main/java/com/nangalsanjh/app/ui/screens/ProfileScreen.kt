@@ -63,6 +63,7 @@ fun ProfileScreen(
     var showSwitchProfile by remember { mutableStateOf(value = false) }
     var showMyJobs by remember { mutableStateOf(value = false) }
     var showMyEarnings by remember { mutableStateOf(value = false) }
+    var showMessages by remember { mutableStateOf(value = false) }
 
     LaunchedEffect(updateSuccess) {
         if (updateSuccess) {
@@ -108,6 +109,11 @@ fun ProfileScreen(
 
     if (showMyEarnings) {
         MyEarningsScreen { showMyEarnings = false }
+        return
+    }
+
+    if (showMessages) {
+        ChatInboxScreen { showMessages = false }
         return
     }
 
@@ -424,6 +430,14 @@ fun ProfileScreen(
                 onClick = { showMyJobRequests = true }
             )
         }
+
+        Spacer(modifier = Modifier.height(10.dp))
+        ProfileMenuItem(
+            icon = Icons.Default.Chat,
+            title = tr("Messages"),
+            subtitle = tr("Chat with workers and customers"),
+            onClick = { showMessages = true }
+        )
 
         Spacer(modifier = Modifier.height(10.dp))
         ProfileMenuItem(
@@ -1488,6 +1502,7 @@ fun FeedbackDialog(workerName: String, onDismiss: () -> Unit, onSubmit: (Float, 
                     placeholder = { Text("Eg. Arrived at 5 PM, fixed the leak quickly, very polite") },
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 3,
+                    trailingIcon = { VoiceMicButton(onText = { comment = (comment + " " + it).trim() }) },
                     shape = RoundedCornerShape(12.dp)
                 )
             }
