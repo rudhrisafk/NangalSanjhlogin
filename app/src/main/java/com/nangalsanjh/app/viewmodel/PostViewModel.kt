@@ -296,6 +296,23 @@ class PostViewModel : ViewModel() {
                     "feedbackComment" to comment
                 )
             )
+
+            // Public review shown on the worker's profile (kept separately so it survives job auto-delete)
+            val seekerUid = auth.currentUser?.uid ?: ""
+            db.collection("users").document(seekerUid).get().addOnCompleteListener { task ->
+                val seekerName = task.result?.getString("name") ?: ""
+                db.collection("reviews").add(
+                    hashMapOf(
+                        "workerUid" to workerUid,
+                        "seekerUid" to seekerUid,
+                        "seekerName" to seekerName,
+                        "postId" to postId,
+                        "rating" to rating.toDouble(),
+                        "comment" to comment,
+                        "timeStamp" to System.currentTimeMillis()
+                    )
+                )
+            }
         }
     }
 

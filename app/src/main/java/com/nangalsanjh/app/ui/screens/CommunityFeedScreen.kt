@@ -1307,6 +1307,7 @@ fun WorkerPostDialog(
                     onValueChange = { description = it },
                     label = tr("Describe your service"),
                     placeholder = tr("Skills, experience..."),
+                    trailingContent = { VoiceMicButton(onText = { description = (description + " " + it).trim() }) },
                     singleLine = false,
                     minLines = 2,
                     modifier = Modifier.fillMaxWidth()
@@ -1457,10 +1458,9 @@ fun JobDemandCard(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            Text(
+            TranslatableText(
                 post.description,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface
+                fontSize = 14.sp
             )
 
             Spacer(modifier = Modifier.height(10.dp))

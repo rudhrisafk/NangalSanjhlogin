@@ -109,4 +109,60 @@ object OpenRouterService {
             "❌ Error: ${e.localizedMessage ?: "Network issue. Please try again."}"
         }
     }
+
+    private val translationCache = HashMap<String, String>()
+
+    /** Translates [text] into [targetLanguage] (e.g. "Hindi (Devanagari script)"). Returns null on failure. */
+    suspend fun translate(text: String, targetLanguage: String): String? {
+        val cacheKey = "$targetLanguage|$text"
+        translationCache[cacheKey]?.let { return it }
+        val result = withContext(Dispatchers.IO) {
+            try {
+                val connection = URL(API_URL).openConnection() as HttpURLConnection
+                connection.requestMethod = "POST"
+                connection.setRequestProperty("Content-Type", "application/json")
+                connection.setRequestProperty("Authorization", "Bearer $API_KEY")
+                connection.setRequestProperty("HTTP-Referer", "https://nangalseva.com")
+                connection.setRequestProperty("X-Title", "Nangal Seva")
+                connection.doOutput = true
+                connection.connectTimeout = 20000
+                connection.readTimeout = 30000
+
+                val messages = JSONArray()
+                messages.put(JSONObject().apply {
+                    put("role", "system")
+                    put(
+                        "content",
+                        "You are a translator. Translate the user's text into $targetLanguage. " +
+                            "The text may be written in Hindi, Punjabi, English or Hinglish/Romanized Punjabi. " +
+                            "Reply with ONLY the translation, no quotes, no notes."
+                    )
+                })
+                messages.put(JSONObject().apply {
+                    put("role", "user")
+                    put("content", text)
+                })
+                val body = JSONObject().apply {
+                    put("model", "openrouter/free")
+                    put("messages", messages)
+                    put("max_tokens", 1024)
+                    put("temperature", 0.2)
+                }
+                connection.outputStream.write(body.toString().toByteArray())
+
+                val code = connection.responseCode
+                val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+                val json = JSONObject(stream.bufferedReader().readText())
+                if (json.has("error") || !json.has("choices")) return@withContext null
+                val choices = json.getJSONArray("choices")
+                if (choices.length() == 0) return@withContext null
+                choices.getJSONObject(0).getJSONObject("message").getString("content").trim()
+                    .ifEmpty { null }
+            } catch (e: Exception) {
+                null
+            }
+        }
+        if (result != null) translationCache[cacheKey] = result
+        return result
+    }
 }
