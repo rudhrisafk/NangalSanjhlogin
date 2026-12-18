@@ -309,17 +309,6 @@ object TrData {
         E("My favorites", "मेरे पसंदीदा", "ਮੇਰੇ ਪਸੰਦੀਦਾ"),
         E("Tap the heart on a worker to save them here.", "यहां सहेजने के लिए कारीगर पर दिल दबाएं।", "ਇੱਥੇ ਸੰਭਾਲਣ ਲਈ ਕਾਮੇ ਤੇ ਦਿਲ ਦਬਾਓ।"),
 
-        // ── Reviews / Chat ──
-        E("Reviews", "समीक्षाएं", "ਸਮੀਖਿਆਵਾਂ"),
-        E("Chat", "चैट", "ਚੈਟ"),
-        E("Messages", "संदेश", "ਸੁਨੇਹੇ"),
-        E("Chat with workers and customers", "कारीगरों और ग्राहकों से चैट करें", "ਕਾਮਿਆਂ ਅਤੇ ਗਾਹਕਾਂ ਨਾਲ ਚੈਟ ਕਰੋ"),
-        E("Type a message", "संदेश लिखें", "ਸੁਨੇਹਾ ਲਿਖੋ"),
-        E("No messages yet", "अभी कोई संदेश नहीं", "ਹਾਲੇ ਕੋਈ ਸੁਨੇਹਾ ਨਹੀਂ"),
-        E("Say hi to start the chat.", "चैट शुरू करने के लिए नमस्ते कहें।", "ਚੈਟ ਸ਼ੁਰੂ ਕਰਨ ਲਈ ਸਤ ਸ੍ਰੀ ਅਕਾਲ ਕਹੋ।"),
-        E("No chats yet", "अभी कोई चैट नहीं", "ਹਾਲੇ ਕੋਈ ਚੈਟ ਨਹੀਂ"),
-        E("Your conversations will show up here.", "आपकी बातचीत यहां दिखेगी।", "ਤੁਹਾਡੀ ਗੱਲਬਾਤ ਇੱਥੇ ਦਿਖੇਗੀ।"),
-
         // ── AI chat ──
         E("TRY ASKING  ·  ਪੁੱਛ ਕੇ ਦੇਖੋ", "पूछकर देखें  ·  TRY ASKING", "ਪੁੱਛ ਕੇ ਦੇਖੋ  ·  TRY ASKING"),
         E("Ask anything about Nangal…", "नंगल के बारे में कुछ भी पूछें…", "ਨੰਗਲ ਬਾਰੇ ਕੁਝ ਵੀ ਪੁੱਛੋ…"),
