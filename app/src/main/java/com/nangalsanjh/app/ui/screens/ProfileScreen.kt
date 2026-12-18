@@ -64,6 +64,7 @@ fun ProfileScreen(
     var showMyJobs by remember { mutableStateOf(value = false) }
     var showMyEarnings by remember { mutableStateOf(value = false) }
     var showMessages by remember { mutableStateOf(value = false) }
+    var showDeleteAccount by remember { mutableStateOf(value = false) }
 
     LaunchedEffect(updateSuccess) {
         if (updateSuccess) {
@@ -464,6 +465,15 @@ fun ProfileScreen(
             isDestructive = true
         )
 
+        Spacer(modifier = Modifier.height(10.dp))
+        ProfileMenuItem(
+            icon = Icons.Default.DeleteForever,
+            title = tr("Delete Account"),
+            subtitle = tr("Permanently remove your account and data"),
+            onClick = { showDeleteAccount = true },
+            isDestructive = true
+        )
+
         Spacer(modifier = Modifier.height(24.dp))
     }
 
@@ -494,6 +504,59 @@ fun ProfileScreen(
             onSave = { bloodGroup, isDonor ->
                 profileViewModel.updateBloodGroup(bloodGroup, isDonor)
             }
+        )
+    }
+
+    if (showDeleteAccount) {
+        val deleteContext = androidx.compose.ui.platform.LocalContext.current
+        AlertDialog(
+            onDismissRequest = { showDeleteAccount = false },
+            title = { Text(tr("Delete Account"), fontWeight = FontWeight.Bold) },
+            text = {
+                Text(
+                    trl(
+                        "This permanently deletes your profile and your posts. This cannot be undone.",
+                        "इससे आपकी प्रोफ़ाइल और पोस्ट हमेशा के लिए हट जाएंगी। इसे वापस नहीं किया जा सकता।",
+                        "ਇਹ ਤੁਹਾਡੀ ਪ੍ਰੋਫਾਈਲ ਅਤੇ ਪੋਸਟਾਂ ਨੂੰ ਹਮੇਸ਼ਾ ਲਈ ਹਟਾ ਦੇਵੇਗਾ। ਇਸਨੂੰ ਵਾਪਸ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਦਾ।"
+                    )
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showDeleteAccount = false
+                        val user = FirebaseAuth.getInstance().currentUser
+                        val db = FirebaseFirestore.getInstance()
+                        if (user != null) {
+                            val uid = user.uid
+                            db.collection("posts").whereEqualTo("uid", uid).get()
+                                .addOnSuccessListener { snap -> snap.documents.forEach { it.reference.delete() } }
+                            db.collection("users").document(uid).delete()
+                                .addOnSuccessListener {
+                                    user.delete()
+                                        .addOnSuccessListener { onLogout() }
+                                        .addOnFailureListener {
+                                            // Firebase needs a recent login to delete the sign-in itself
+                                            android.widget.Toast.makeText(
+                                                deleteContext,
+                                                "Profile deleted. Please log in again and delete once more to remove your sign-in.",
+                                                android.widget.Toast.LENGTH_LONG
+                                            ).show()
+                                            onLogout()
+                                        }
+                                }
+                                .addOnFailureListener {
+                                    android.widget.Toast.makeText(
+                                        deleteContext, "Couldn't delete. Check your internet and try again.",
+                                        android.widget.Toast.LENGTH_LONG
+                                    ).show()
+                                }
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) { Text(tr("Delete")) }
+            },
+            dismissButton = { TextButton(onClick = { showDeleteAccount = false }) { Text(tr("Cancel")) } }
         )
     }
 

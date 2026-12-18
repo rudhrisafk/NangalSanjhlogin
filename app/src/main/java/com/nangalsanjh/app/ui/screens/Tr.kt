@@ -309,6 +309,9 @@ object TrData {
         E("My favorites", "मेरे पसंदीदा", "ਮੇਰੇ ਪਸੰਦੀਦਾ"),
         E("Tap the heart on a worker to save them here.", "यहां सहेजने के लिए कारीगर पर दिल दबाएं।", "ਇੱਥੇ ਸੰਭਾਲਣ ਲਈ ਕਾਮੇ ਤੇ ਦਿਲ ਦਬਾਓ।"),
 
+        // ── Account ──
+        E("Delete Account", "खाता हटाएं", "ਖਾਤਾ ਹਟਾਓ"),
+        E("Permanently remove your account and data", "अपना खाता और डेटा हमेशा के लिए हटाएं", "ਆਪਣਾ ਖਾਤਾ ਅਤੇ ਡਾਟਾ ਹਮੇਸ਼ਾ ਲਈ ਹਟਾਓ"),
         // ── Reviews / Chat ──
         E("Reviews", "समीक्षाएं", "ਸਮੀਖਿਆਵਾਂ"),
         E("Chat", "चैट", "ਚੈਟ"),
